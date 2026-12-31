@@ -1,10 +1,18 @@
 const express = require('express');
-const { twiml } = require('twilio');
+const { twiml, webhook } = require('twilio');
 const dotenv = require('dotenv');
 dotenv.config();
 const { createLink, verifyLink, presignRecording } = require('./lib/recording-link');
 const app = express();
+// Cloud RunやngrokがTLSを終端するため、X-Forwarded-Protoを見ないと署名対象のURLがhttpになり検証に失敗する
+app.set('trust proxy', true);
 app.use(express.urlencoded({ extended: false }));
+
+/**
+ * Twilioの署名（X-Twilio-Signature）を検証する
+ * @description POSTはすべてTwilioのwebhookなので一括で適用する。署名なしは400、不正な署名は403を返す
+ */
+app.post('*', webhook());
 
 app.get('/', (req, res) => {
   res.set('Content-Type', 'text/plain');
